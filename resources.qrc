@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/chiplab">
+    <file alias="assets/tile-atlas.png">assets/tile-atlas.png</file>
+    <file alias="assets/creature-sprites-polished.png">assets/creature-sprites-polished.png</file>
+    <file alias="assets/key-boot-icons-polished.png">assets/key-boot-icons-polished.png</file>
+    <file alias="assets/player-poses-polished.png">assets/player-poses-polished.png</file>
+    <file alias="assets/player-swim-poses-polished.png">assets/player-swim-poses-polished.png</file>
+  </qresource>
+</RCC>

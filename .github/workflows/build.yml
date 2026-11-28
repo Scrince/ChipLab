@@ -1,0 +1,84 @@
+name: ChipLab build and packages
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            qt-host: windows
+            qt-target: desktop
+            qt-arch: win64_msvc2022_64
+          - os: macos-latest
+            qt-host: mac
+            qt-target: desktop
+            qt-arch: clang_64
+          - os: ubuntu-22.04
+            qt-host: linux
+            qt-target: desktop
+            qt-arch: gcc_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: ${{ matrix.qt-host }}
+          target: ${{ matrix.qt-target }}
+          arch: ${{ matrix.qt-arch }}
+          cache: true
+      - name: Install Linux packaging dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libfuse2 patchelf
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build and verify
+        run: |
+          cmake --build build --config Release --parallel
+          ctest --test-dir build --build-config Release --output-on-failure
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -BuildDirectory build -QtBinDirectory "$env:QT_ROOT_DIR/bin" -OutputDirectory dist
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        run: bash scripts/package-macos.sh build dist "$QT_ROOT_DIR/bin"
+      - name: Package Linux AppImage
+        if: runner.os == 'Linux'
+        run: |
+          wget -q https://github.com/probonopd/linuxdeployqt/releases/download/continuous/linuxdeployqt-continuous-x86_64.AppImage -O /tmp/linuxdeployqt.AppImage
+          chmod +x /tmp/linuxdeployqt.AppImage
+          sudo mv /tmp/linuxdeployqt.AppImage /usr/local/bin/linuxdeployqt
+          APPIMAGE_EXTRACT_AND_RUN=1 bash scripts/package-linux.sh build dist "$QT_ROOT_DIR/bin"
+      - name: Upload Windows package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChipLab-Windows
+          path: dist/ChipLab-windows.zip
+          if-no-files-found: error
+      - name: Upload macOS package
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChipLab-macOS
+          path: dist/ChipLab-macos.zip
+          if-no-files-found: error
+      - name: Upload Linux package
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ChipLab-Linux
+          path: dist/ChipLab-linux-x86_64.AppImage
+          if-no-files-found: error

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ChipLab
+Comment=Chip's Challenge level pack editor
+Exec=ChipLab
+Icon=chiplab
+Categories=Game;Development;
+Terminal=false
